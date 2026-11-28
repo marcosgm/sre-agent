@@ -102,6 +102,8 @@ az monitor metrics list --resource <resourceId> --subscription <subId> --metric 
 
 `Requests` is an API-wide status metric, not a cart-route count. Correlate distinct cart request IDs in scoped console logs or instrumented route-level requests; do not attribute every 5xx to cart. If the stack points to an application method but working set is far below the configured limit and restarts stay at zero, inspect the deployed code, image digest, request sizes, and allocation/explicit-throw behavior. Do not prescribe more memory, replica scaling, or a restart merely from the exception name. A restart may erase in-memory cart state; rollback only to a verified known-good image/revision after checking state and behavior. Confirm recovery with successful cart writes and resumed traffic, not zero errors during zero traffic.
 
+If a sandbox health probe returns HTTP 403 with `x-deny-reason`, treat it as an access-boundary denial rather than proof of application failure or recovery. Validate through an authorized client before testing the cart path; avoid mutating production cart data merely to probe health. In a shared workspace, scope application telemetry by the affected app's resource ID or role before counting requests or exceptions; SRE Agent traces may also be present.
+
 ### 1.6 Detect High CPU Correlation with Errors
 ```kql
 let highCpuTimes = performanceCounters
