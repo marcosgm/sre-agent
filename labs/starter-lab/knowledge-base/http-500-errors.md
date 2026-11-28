@@ -83,6 +83,27 @@ ContainerAppConsoleLogs_CL
 | order by TimeGenerated desc
 ```
 
+#### If an OOM exception occurs while memory remains low
+An application `OutOfMemoryException` does not, by itself, prove a container OOM kill or a leak. First confirm the active revision and memory limit (Phase 2), then compare one-minute `WorkingSetBytes`, `MemoryPercentage`, and `RestartCount` for the same app and failure window. Use `Maximum` for memory and restarts; do not sum working-set samples. Check for distinct failing request IDs and the first application frame:
+
+```kql
+ContainerAppConsoleLogs_CL
+| where TimeGenerated between (datetime(2026-11-28T16:15:00Z) .. datetime(2026-11-28T16:30:00Z)) // Replace both bounds with the incident window
+| where ContainerAppName_s == "ca-grubify-x4in6fsoolhsu" // Replace with the affected app
+| where Log_s contains "OutOfMemoryException" or Log_s contains "Request id" or Log_s contains "CartController"
+| project TimeGenerated, RevisionName_s, Log_s
+| order by TimeGenerated asc
+```
+
+```bash
+az monitor metrics list --resource <resourceId> --subscription <subId> --metric WorkingSetBytes MemoryPercentage RestartCount --start-time <startUtc> --end-time <endUtc> --interval PT1M --aggregation Maximum
+az monitor metrics list --resource <resourceId> --subscription <subId> --metric Requests --start-time <startUtc> --end-time <endUtc> --interval PT1M --aggregation Total --filter "statusCodeCategory eq '*'"
+```
+
+`Requests` is an API-wide status metric, not a cart-route count. Correlate distinct cart request IDs in scoped console logs or instrumented route-level requests; do not attribute every 5xx to cart. If the stack points to an application method but working set is far below the configured limit and restarts stay at zero, inspect the deployed code, image digest, request sizes, and allocation/explicit-throw behavior. Do not prescribe more memory, replica scaling, or a restart merely from the exception name. A restart may erase in-memory cart state; rollback only to a verified known-good image/revision after checking state and behavior. Confirm recovery with successful cart writes and resumed traffic, not zero errors during zero traffic.
+
+If a sandbox health probe returns HTTP 403 with `x-deny-reason`, treat it as an access-boundary denial rather than proof of application failure or recovery. Validate through an authorized client before testing the cart path; avoid mutating production cart data merely to probe health. In a shared workspace, scope application telemetry by the affected app's resource ID or role before counting requests or exceptions; SRE Agent traces may also be present.
+
 ### 1.6 Detect High CPU Correlation with Errors
 ```kql
 let highCpuTimes = performanceCounters
@@ -117,6 +138,8 @@ az containerapp show -g <resourceGroup> -n <appName> --subscription <subId> --ou
 # Example:
 az containerapp show -g rg-grubify-app -n ca-grubify-api --subscription cbf44432-7f45-4906-a85d-d2b14a1e8328 --output json
 ```
+
+Verify the running revision, image digest and application stack before using a lab architecture document as a source map. A document describing a Node.js/GHCR sample does not establish what an ACR-hosted .NET revision runs. Record which source revision built the image; a mutable `:latest` tag is not sufficient for a reproducible rollback.
 
 ### 2.2 Get Current Revision Logs
 ```bash
@@ -156,6 +179,8 @@ by ErrorMessage
 | order by Count desc
 | take 10
 ```
+
+Before using the App Insights queries below, sample `requests | take 5` and confirm the app is instrumented and its resource ID matches the affected app. Zero rows in an empty or unrelated table do not establish zero errors. When using the Container Apps `Requests` metric, split by `statusCodeCategory` and compare 2xx/4xx/5xx against total traffic; allow for ingestion and bucket timing differences from console logs. Neither a platform Healthy revision nor an empty 5xx bucket proves cart writes succeed.
 
 ### 3.2 Failed HTTP Requests (App Insights)
 ```kql
@@ -342,22 +367,23 @@ requests
 
 | Check | Phase | What to Look For |
 |-------|-------|------------------|
-| CPU/Memory spikes | Phase 1 | High CPU or memory = resource exhaustion |
-| Error spike timing | Phase 3.3 | Sudden spike = deployment or external trigger |
-| Exception type | Phase 4.1 | NullRef = code bug, Timeout = dependency |
+| CPU/Memory spikes | Phase 1 | Sustained utilization near the configured limit supports saturation; check absolute usage |
+| Error spike timing | Phase 3.3 | Correlate spike with a change or traffic trigger before attributing cause |
+| Exception type | Phase 4.1 | Read the first application frame and match it to the deployed source |
 | Dependency failures | Phase 5.1 | DB/API connection issues |
-| Container restarts | Phase 6.1 | OOM = scale up or memory leak |
-| Recent deploy | Phase 7.1 | Errors started after deploy = rollback candidate |
+| Container restarts | Phase 6.1 | Confirm OOM kill/restart before treating an application OOM exception as capacity failure |
+| Recent deploy | Phase 7.1 | Compare before/after behavior and verify a known-good rollback target |
 
 ---
 
 ## Common Root Causes
 
-| Symptom | Likely Cause | Next Step |
-|---------|--------------|-----------|
-| High CPU + errors | Resource exhaustion | Scale out replicas |
-| High Memory + OOM | Memory leak or undersized | Scale up memory, investigate leak |
-| Sudden spike after deploy | Bad code release | Rollback to previous revision |
+| Symptom | Possible Cause | Next Step |
+|---------|----------------|-----------|
+| Sustained high CPU + errors | Capacity pressure or hot code path | Confirm saturation and consider scale-out while fixing the hot path |
+| Sustained memory near limit + OOM kill/restarts | Leak, oversized workload or undersized limit | Investigate heap/input; consider temporary memory increase only if measured pressure supports it |
+| Application OOM exception with low memory and no restarts | Failed allocation or explicit application throw | Read the deployed code path and request evidence; do not blindly restart or scale |
+| Errors after a deployment | Code or configuration regression | Correlate onset; roll back only to a verified known-good revision/digest |
 | Dependency timeouts | Database/API overload | Check dependency health |
 | Connection refused | Service down or network issue | Check target service status |
 | NullReferenceException | Code bug | Trace specific request, review code |
@@ -375,11 +401,11 @@ Escalate immediately if:
 
 ---
 
-## Phase 9: Send Analysis Email
+## Phase 9: Deliver the incident update
 
-After completing investigation, send an email summary to the incident stakeholders.
+Before optional reporting, locate the actual incident ID and the response plan's update destination; an Azure alert ID is not automatically a ServiceNow/PagerDuty incident ID. Check existing discussion entries to avoid duplicate posts. Deliver the findings through the approved incident channel and verify that the entry appears there. If no incident or verified recipient exists, record that delivery is blocked and report it; do not send to a guessed address.
 
-**Send to:** sre-team@contoso.com
+If the response plan specifies email, send the summary only to its verified incident stakeholders. The following is a **template**, not a real incident or recipient:
 
 ### Email Structure
 
@@ -405,15 +431,15 @@ After completing investigation, send an email summary to the incident stakeholde
    - Include KQL queries used (for reproducibility)
 
 4. **Recommended Actions**
-   - Immediate: rollback, scale, restart
+   - Immediate: only a mitigation supported by measured pressure, a verified known-good release, or a proven code/config correction; include state-loss and rollback risks
    - Follow-up: code fix, config change, monitoring
 
 5. **Links**
-   - Incident link (PagerDuty/ServiceNow)
+   - Verified incident link (PagerDuty/ServiceNow)
    - Log Analytics workspace query link
    - GitHub issue (if created)
 
-### Sample Email Template
+### Fictional Sample Email Template (never send as-is)
 
 ```
 Subject: [Incident INC0012345] HTTP 500 Error Analysis - ca-grubify-api
@@ -448,8 +474,8 @@ Subject: [Incident INC0012345] HTTP 500 Error Analysis - ca-grubify-api
 | SqlException | 445 | 14:30 UTC |
 
 ## Recommended Actions
-1. **Immediate:** Scale out to 5 replicas (currently 2)
-2. **Follow-up:** Investigate CPU-intensive operation in OrderService.cs
+1. **Immediate:** Confirm CPU saturation and a safely reversible scale-out before changing replicas; preserve the current configuration for rollback.
+2. **Follow-up:** Investigate the actual hot code path and validate success/error rates under resumed traffic.
 
 ## Links
 - [PagerDuty Incident](https://pagerduty.com/incidents/INC0012345)
