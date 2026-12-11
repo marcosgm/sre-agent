@@ -6,7 +6,7 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all pages of open issues from `marcosgm/grubify` (exclude pull requests). Inspect every issue whose title contains **[Customer Issue]**, regardless of assignment or labels; skip all other issues. Read each candidate's comments before changing anything. If a comment already starts with `🤖 **Grubify SRE Agent Bot**`, skip the issue entirely, even if its labels later changed.
 
 ---
 
@@ -14,31 +14,29 @@ Fetch all open issues from the repo. Focus on issues that have **[Customer Issue
 
 For each open issue, check its current state:
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
+### Case A: Has a bot comment (regardless of labels or later updates)
+→ **Skip it** — never duplicate a Grubify SRE Agent Bot comment or change its labels in this run.
 
 ### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
+If existing labels already classify the issue, preserve them and acknowledge that classification. Do not assume who added the labels. If they do not classify the issue or conflict with the report, continue to Step 3 and reconcile them carefully.
 
-**Post an acknowledgment comment:**
+**For an already categorized issue, post an acknowledgment comment:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-This issue has been reviewed. Labels are already applied and the team is looking into it.
+This issue has been reviewed. Existing classification: [Bug / Performance / Feature Request / Question; bug sub-category if applicable].
 
-Issue summary: [brief summary from issue body]
+Issue summary: [brief assessment from issue body]
 Current labels: [list existing labels]
+Next step: [action or focused question for reporter]
 
-🔍 Status: **Under investigation by the team**
+🔍 Status: **Acknowledged for follow-up**
 ```
 
-→ Do NOT change existing labels — they were set by the creating agent.
+→ Do NOT change existing labels when they already classify the issue correctly.
 
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
-→ **Triage it** — continue to Step 3.
+### Case C: No bot comment and no classification labels
+→ **Triage it** — continue to Step 3, even if unrelated labels are present.
 
 ---
 
@@ -150,16 +148,20 @@ Thanks for the suggestion for Grubify!
 
 ## Step 7: Handle Questions
 
-**Post comment:**
+Verify the answer against the current `marcosgm/grubify` source or deployed configuration before relying on the Grubify architecture knowledge base document, which may describe an older lab variant. If an answer cannot be verified, ask a focused follow-up and do not mark the question answered.
+
+**Post comment when verified:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-[Answer the question based on the grubify-architecture knowledge base document]
+[Verified answer and any helpful next step]
 
 📖 Status: **Question answered**
 ```
 
-**Add labels:** `question`, `answered`
+**If unverified:** Post the focused follow-up instead, ending with `⚠️ Status: **Waiting for info from user**`.
+
+**Add labels:** `question` in either case; add `answered` only when verified.
 
 ---
 
@@ -169,9 +171,10 @@ Thanks for the suggestion for Grubify!
 |-----------|---------------|
 | Bug, need more info | `needs-more-info` + sub-category |
 | Bug, ready to investigate | `bug` + sub-category + severity |
-| Performance issue | `performance` + sub-category |
+| Performance issue | `performance` + relevant sub-category |
 | Feature request | `enhancement`, `feature-request` |
-| Question | `question`, `answered` |
+| Question answered | `question`, `answered` |
+| Question awaiting clarification | `question` |
 
 **Severity labels:**
 - `critical` — App completely down, all users affected
@@ -185,9 +188,12 @@ Thanks for the suggestion for Grubify!
 
 Always start with: `🤖 **Grubify SRE Agent Bot**`
 
+Include the classification (and a bug sub-category when applicable), a brief analysis specific to the report, and concrete next steps or focused questions. Do not claim an investigation or a fix has occurred unless verified.
+
 Always end with a status line:
 - `⚠️ Status: **Waiting for info from user**`
 - `✅ Status: **Ready for investigation**`
+- `🔍 Status: **Acknowledged for follow-up**`
 - `🔧 Status: **Performance investigation needed**`
 - `💡 Status: **Feature request**`
 - `📖 Status: **Question answered**`
