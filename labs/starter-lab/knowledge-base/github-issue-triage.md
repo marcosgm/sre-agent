@@ -6,39 +6,29 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all open issues from the repo, excluding pull requests. Consider every issue whose title contains **[Customer Issue]**, regardless of its assignee or existing labels. Skip all others. Filter the list before printing issue bodies: unrelated incident descriptions may be large and obscure the customer issues.
+
+```bash
+gh api --method GET 'repos/marcosgm/grubify/issues?state=open&per_page=100' --paginate \
+  --jq '.[] | select(.pull_request == null and (.title | contains("[Customer Issue]"))) | {number,title,body,labels:[.labels[].name],comments}'
+```
+
+For each candidate, fetch `repos/marcosgm/grubify/issues/{number}/comments?per_page=100` with pagination before making changes; if any comment contains **Grubify SRE Agent Bot**, skip the issue entirely, even if its labels have since changed. Check all comment pages, not only the first page or the comment count. A comment count is not proof that triage occurred.
 
 ---
 
 ## Step 2: Handle Each Issue Based on Current State
 
-For each open issue, check its current state:
+For each open customer issue, check its comments and labels:
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
+### Case A: Has a Grubify SRE Agent Bot comment
+→ **Skip it**, even if labels are missing or changed. Do not post a second bot comment or re-triage it.
 
 ### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
+→ **Triage it** using Steps 3–7. Read the title and body, classify the issue, and include the classification and relevant sub-category in the bot comment. Preserve unrelated existing labels; add missing classification, sub-category, or severity labels when warranted instead of replacing all labels.
 
-**Post an acknowledgment comment:**
-```
-🤖 **Grubify SRE Agent Bot**
-
-This issue has been reviewed. Labels are already applied and the team is looking into it.
-
-Issue summary: [brief summary from issue body]
-Current labels: [list existing labels]
-
-🔍 Status: **Under investigation by the team**
-```
-
-→ Do NOT change existing labels — they were set by the creating agent.
-
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
-→ **Triage it** — continue to Step 3.
+### Case C: No labels and no bot comment
+→ **Triage it** using Steps 3–7.
 
 ---
 
