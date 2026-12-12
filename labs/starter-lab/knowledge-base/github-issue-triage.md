@@ -6,7 +6,14 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo, excluding pull requests. Consider every issue whose title contains **[Customer Issue]**, regardless of its assignee or existing labels. Skip all others. For each candidate, fetch its comments before making changes; if any comment contains **Grubify SRE Agent Bot**, skip the issue entirely, even if its labels have since changed. Check all comment pages, not only the first page or the comment count.
+Fetch all open issues from the repo, excluding pull requests. Consider every issue whose title contains **[Customer Issue]**, regardless of its assignee or existing labels. Skip all others. Filter the list before printing issue bodies: unrelated incident descriptions may be large and obscure the customer issues.
+
+```bash
+gh api --method GET 'repos/marcosgm/grubify/issues?state=open&per_page=100' --paginate \
+  --jq '.[] | select(.pull_request == null and (.title | contains("[Customer Issue]"))) | {number,title,body,labels:[.labels[].name],comments}'
+```
+
+For each candidate, fetch `repos/marcosgm/grubify/issues/{number}/comments?per_page=100` with pagination before making changes; if any comment contains **Grubify SRE Agent Bot**, skip the issue entirely, even if its labels have since changed. Check all comment pages, not only the first page or the comment count. A comment count is not proof that triage occurred.
 
 ---
 
