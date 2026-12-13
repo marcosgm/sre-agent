@@ -6,39 +6,15 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all open issues from the repo, excluding pull requests. Process only titles containing **[Customer Issue]**. Do not filter out labeled or assigned issues: an issue with labels but no bot comment may still need triage.
 
 ---
 
 ## Step 2: Handle Each Issue Based on Current State
 
-For each open issue, check its current state:
+Read the issue title, description, labels, and **all comments** before changing it. A comment starting with `🤖 **Grubify SRE Agent Bot**` means it has already been triaged: **skip it regardless of its labels, assignment, or update time**. Never post a duplicate bot comment. If labels changed afterward, report that separately rather than re-triaging automatically.
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
-
-### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
-
-**Post an acknowledgment comment:**
-```
-🤖 **Grubify SRE Agent Bot**
-
-This issue has been reviewed. Labels are already applied and the team is looking into it.
-
-Issue summary: [brief summary from issue body]
-Current labels: [list existing labels]
-
-🔍 Status: **Under investigation by the team**
-```
-
-→ Do NOT change existing labels — they were set by the creating agent.
-
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
-→ **Triage it** — continue to Step 3.
+If no bot comment exists, classify the issue using Steps 3–7, even if it already has labels. Preserve applicable existing labels and add only missing classification labels; do not overwrite other agents' labels. If the existing labels conflict with the issue description, flag the conflict for review rather than silently replacing them. Post exactly one bot comment after labels have been applied. End it with the status line specified in the relevant step, and verify the final labels and comment. If the comment fails after labels were added, retry only after rechecking that no bot comment was posted; remove newly added labels if triage cannot be completed and they are no longer appropriate.
 
 ---
 
