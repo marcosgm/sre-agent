@@ -6,7 +6,7 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all pages of open issues from `marcosgm/grubify` (exclude pull requests). Inspect every issue whose title contains **[Customer Issue]**, regardless of assignment or labels; skip all other issues. Read each candidate's comments before changing anything. If a comment already starts with `🤖 **Grubify SRE Agent Bot**`, skip the issue entirely, even if its labels later changed.
+Fetch all pages of open issues from `marcosgm/grubify` (exclude pull requests). Inspect every issue whose title contains **[Customer Issue]**, regardless of assignment or labels; skip all other issues. Read **every page** of each candidate's comments before changing anything. If any comment contains `Grubify SRE Agent Bot`, skip the issue entirely, even if its labels later changed. Check comments once more immediately before posting to avoid duplicate triage during concurrent runs.
 
 ---
 
@@ -77,13 +77,16 @@ Read the title and description. Pick ONE category:
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for reporting this issue with Grubify. To investigate, we need:
-- [list what's missing]
+Classification: **Bug** (sub-category: [api-bug / frontend-bug / infrastructure / memory-leak]).
+
+[Brief analysis of the reported behavior.]
+To investigate, please provide:
+- [List only the missing behavior, reproduction steps, or affected endpoint/page.]
 
 ⚠️ Status: **Waiting for info from user**
 ```
 
-**Add labels:** `needs-more-info` + sub-category label
+**Add labels:** `bug` + sub-category label + `needs-more-info`; add severity only when reported impact supports it.
 
 ### If info is complete:
 
@@ -91,16 +94,17 @@ Thanks for reporting this issue with Grubify. To investigate, we need:
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for the details. This bug report is ready for investigation.
+Classification: **Bug** (sub-category: [api-bug / frontend-bug / infrastructure / memory-leak]).
 
-Issue summary: [brief summary]
+Issue summary: [brief analysis]
 Affected component: [API / Frontend / Infrastructure]
-Severity: [Critical / High / Medium / Low]
+Severity: [include only when supported by reported impact]
+Next steps: [specific diagnostic or reproduction step]
 
 ✅ Status: **Ready for investigation**
 ```
 
-**Add labels:** `bug` + sub-category label + severity label
+**Add labels:** `bug` + sub-category label; add a severity label only when the report supports it. Do not infer a broad outage from one user's report.
 
 **Sub-category labels:**
 - `api-bug`
@@ -169,9 +173,9 @@ Verify the answer against the current `marcosgm/grubify` source or deployed conf
 
 | Situation | Labels to Add |
 |-----------|---------------|
-| Bug, need more info | `needs-more-info` + sub-category |
-| Bug, ready to investigate | `bug` + sub-category + severity |
-| Performance issue | `performance` + relevant sub-category |
+| Bug, need more info | `bug` + sub-category + `needs-more-info` (+ supported severity) |
+| Bug, ready to investigate | `bug` + sub-category (+ supported severity) |
+| Performance issue | `performance` + relevant sub-category (+ supported severity) |
 | Feature request | `enhancement`, `feature-request` |
 | Question answered | `question`, `answered` |
 | Question awaiting clarification | `question` |
