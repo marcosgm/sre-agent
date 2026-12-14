@@ -6,39 +6,22 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all open issues from the repo. Consider every issue with **[Customer Issue]** in the title, including already-labeled issues; skip titles without this marker. Read the full issue body, labels, and all comments before deciding whether to act.
 
 ---
 
 ## Step 2: Handle Each Issue Based on Current State
 
-For each open issue, check its current state:
+For each open customer issue, check its current state:
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
+### Case A: Any existing Grubify SRE Agent Bot comment
+→ **Skip it**, regardless of labels, later updates, or whether the earlier classification is still correct. Do not add a duplicate comment or change labels in this scheduled triage run. Escalate a discrepancy separately for human review.
 
 ### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
+→ Read the existing labels and issue body. If the classification, sub-category (for bugs), and severity are accurate, preserve the labels and post one acknowledgment starting with the bot prefix, stating those details and the next investigative step or question, and ending with the category's status line from Steps 4–7. If required labels are missing or inconsistent, follow Steps 3–7 to classify and add only the missing or corrected labels before commenting. Recheck for a bot comment immediately before posting to avoid duplicates.
 
-**Post an acknowledgment comment:**
-```
-🤖 **Grubify SRE Agent Bot**
-
-This issue has been reviewed. Labels are already applied and the team is looking into it.
-
-Issue summary: [brief summary from issue body]
-Current labels: [list existing labels]
-
-🔍 Status: **Under investigation by the team**
-```
-
-→ Do NOT change existing labels — they were set by the creating agent.
-
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
-→ **Triage it** — continue to Step 3.
+### Case C: No labels, no bot comment (new untriaged issue)
+→ **Triage it** — continue to Step 3. Recheck for a bot comment immediately before posting.
 
 ---
 
