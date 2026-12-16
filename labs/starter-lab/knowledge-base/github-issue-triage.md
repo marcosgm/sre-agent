@@ -6,38 +6,21 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all open issues from the repo. Consider every issue with **[Customer Issue]** in the title, whether labeled or unlabeled. Skip issues without that text (those are internal agent-created reports).
 
 ---
 
 ## Step 2: Handle Each Issue Based on Current State
 
-For each open issue, check its current state:
+Check the comments on each open customer issue before posting. A prior Grubify SRE Agent Bot comment is the triage marker; do not post a duplicate or change labels on that issue, even if its labels have since changed. Escalate suspected label drift separately rather than silently re-triaging.
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
+### Case A: Has a bot comment (with or without labels)
 → **Skip it** — already handled.
 
 ### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
+→ **Triage it** — continue to Step 3. Review the existing labels; preserve those that fit the issue and add any required classification, sub-category, severity, or `needs-more-info` labels that are missing. Do not remove unrelated labels without separate review. Post the category-specific comment with classification, brief analysis, next steps or reporter questions, and a final status line. An acknowledgment alone does not complete triage.
 
-**Post an acknowledgment comment:**
-```
-🤖 **Grubify SRE Agent Bot**
-
-This issue has been reviewed. Labels are already applied and the team is looking into it.
-
-Issue summary: [brief summary from issue body]
-Current labels: [list existing labels]
-
-🔍 Status: **Under investigation by the team**
-```
-
-→ Do NOT change existing labels — they were set by the creating agent.
-
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
+### Case C: No labels, no bot comment (new untriaged issue)
 → **Triage it** — continue to Step 3.
 
 ---
@@ -72,6 +55,7 @@ Read the title and description. Pick ONE category:
 - What happened (error message or behavior)
 - Steps to reproduce
 - Which endpoint or page was affected
+- Known impact (who or how many users are affected, whether the feature is entirely blocked, and whether a workaround exists); if unknown, ask rather than assuming severity
 
 ### If info is missing:
 
@@ -79,8 +63,12 @@ Read the title and description. Pick ONE category:
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for reporting this issue with Grubify. To investigate, we need:
-- [list what's missing]
+Classification: **Bug** (sub-category: **[api-bug / frontend-bug / infrastructure / memory-leak]**).
+
+Analysis: [briefly summarize the reported behavior and what cannot yet be determined].
+
+Next steps: To investigate, please provide:
+- [list what's missing: behavior or error, reproduction steps, affected endpoint or page, impact or workaround]
 
 ⚠️ Status: **Waiting for info from user**
 ```
@@ -93,11 +81,11 @@ Thanks for reporting this issue with Grubify. To investigate, we need:
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for the details. This bug report is ready for investigation.
+Classification: **Bug** (sub-category: **[api-bug / frontend-bug / infrastructure / memory-leak]**; severity: **[Critical / High / Medium / Low]**).
 
-Issue summary: [brief summary]
-Affected component: [API / Frontend / Infrastructure]
-Severity: [Critical / High / Medium / Low]
+Analysis: [brief summary of the reported behavior, affected component, and impact; do not assert an unverified cause].
+
+Next steps: [specific investigation and any follow-up questions for the reporter].
 
 ✅ Status: **Ready for investigation**
 ```
@@ -118,10 +106,11 @@ Severity: [Critical / High / Medium / Low]
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Performance issue identified.
+Classification: **Performance**.
 
-Affected area: [API response time / Memory usage / CPU / Scaling]
-Recommended investigation: [Check metrics / Review logs / Load test]
+Analysis: [summarize the reported slowdown and affected area: API response time / memory usage / CPU / scaling].
+
+Next steps: [specific metric or log check and any reporter details needed to narrow the timing or scope].
 
 🔧 Status: **Performance investigation needed**
 ```
@@ -136,10 +125,11 @@ Recommended investigation: [Check metrics / Review logs / Load test]
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for the suggestion for Grubify!
+Classification: **Feature Request**.
 
-[If feature exists: explain how to use it]
-[If new: "This is a great idea. We'll consider it for future development."]
+Analysis: [briefly describe the requested capability; if it exists, explain its current use based on verified source].
+
+Next steps: [if new, request the intended workflow or pass the suggestion to the team for consideration; do not promise delivery].
 
 💡 Status: **Feature request**
 ```
@@ -154,7 +144,13 @@ Thanks for the suggestion for Grubify!
 ```
 🤖 **Grubify SRE Agent Bot**
 
-[Answer the question based on the grubify-architecture knowledge base document]
+Classification: **Question**.
+
+Analysis: [summarize what the reporter is trying to do].
+
+Answer: [answer using verified Grubify architecture or source; do not assume deployed behavior from source alone].
+
+Next steps: [where to find or use the feature, or what to share if these instructions do not match their app].
 
 📖 Status: **Question answered**
 ```
@@ -184,6 +180,8 @@ Thanks for the suggestion for Grubify!
 ## Comment Template
 
 Always start with: `🤖 **Grubify SRE Agent Bot**`
+
+Always include the classification, relevant bug sub-category (if any), a brief issue analysis, and next steps or questions for the reporter.
 
 Always end with a status line:
 - `⚠️ Status: **Waiting for info from user**`
