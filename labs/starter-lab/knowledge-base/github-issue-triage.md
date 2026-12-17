@@ -6,7 +6,7 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all open issues from `marcosgm/grubify` (paginate the results). Consider every issue with **[Customer Issue]** in the title, even if it already has labels or an assignee. Skip issues without that title marker. Read existing comments before making changes; an issue with a `🤖 **Grubify SRE Agent Bot**` comment is already triaged and must be skipped without changing labels or posting another comment.
 
 ---
 
@@ -14,8 +14,8 @@ Fetch all open issues from the repo. Focus on issues that have **[Customer Issue
 
 For each open issue, check its current state:
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
+### Case A: Already triaged (bot comment exists, regardless of labels or updates)
+→ **Skip it** — already handled. Do not add a second bot comment.
 
 ### Case B: Has labels but NO bot comment
 This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
@@ -35,7 +35,7 @@ Current labels: [list existing labels]
 → Do NOT change existing labels — they were set by the creating agent.
 
 ### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
+→ **Skip it** — this scheduled triage pass must not re-triage issues that already have a bot comment. Escalate label discrepancies separately instead of posting a duplicate comment.
 
 ### Case D: No labels, no bot comment (new untriaged issue)
 → **Triage it** — continue to Step 3.
@@ -150,16 +150,18 @@ Thanks for the suggestion for Grubify!
 
 ## Step 7: Handle Questions
 
+Check the current `marcosgm/grubify` source and documentation before answering. The lab's `grubify-architecture` knowledge-base document describes a different Node.js repository and must not be treated as authoritative for this React/.NET application. If a response cannot be verified, ask the reporter for details rather than presenting a guess as an answer.
+
 **Post comment:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-[Answer the question based on the grubify-architecture knowledge base document]
+[Answer the question based on verified current source, or ask a specific clarifying question]
 
-📖 Status: **Question answered**
+[📖 Status: **Question answered** / ⚠️ Status: **Waiting for info from user**]
 ```
 
-**Add labels:** `question`, `answered`
+**Add labels:** `question`, `answered` only when actually answered; otherwise add `question` and request clarification.
 
 ---
 
@@ -171,7 +173,8 @@ Thanks for the suggestion for Grubify!
 | Bug, ready to investigate | `bug` + sub-category + severity |
 | Performance issue | `performance` + sub-category |
 | Feature request | `enhancement`, `feature-request` |
-| Question | `question`, `answered` |
+| Question answered | `question`, `answered` |
+| Question awaiting clarification | `question` |
 
 **Severity labels:**
 - `critical` — App completely down, all users affected
