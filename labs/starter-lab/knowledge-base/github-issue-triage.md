@@ -6,7 +6,7 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo (paginate if necessary). Only consider issues whose titles contain **[Customer Issue]**; skip all other issues, including internal agent-created reports. Do not filter by assignee or labels: an issue can have labels but still lack a triage comment.
+Fetch all open issues from the repo (paginate if necessary). GitHub's REST issues list also includes pull requests: skip entries with a `pull_request` field. Of the remaining issues, only consider titles containing **[Customer Issue]**; skip all others, including internal agent-created reports. Do not filter by assignee or labels: an issue can have labels but still lack a triage comment.
 
 ---
 
