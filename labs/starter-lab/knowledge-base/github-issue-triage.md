@@ -48,6 +48,8 @@ Read the title and description. Pick ONE category:
 | **Feature Request** | "Would be nice to have...", "Please add...", suggestions |
 | **Question** | "How do I...", "Where can I find...", configuration help |
 
+Classify reported symptoms from the issue body. Before explaining a feature or suspected cause, check the current connected Grubify source or verified deployment evidence. The architecture knowledge-base document may describe an older Node.js version; source code alone does not prove what is deployed or establish the cause of a reported failure.
+
 ---
 
 ## Step 4: Handle Bugs
@@ -145,16 +147,18 @@ Thanks for the suggestion for Grubify!
 
 ## Step 7: Handle Questions
 
-**Post comment:**
+For questions you can answer from verified current source or deployment evidence, **post comment:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-[Answer the question based on the grubify-architecture knowledge base document]
+[Answer based on verified current behavior; note when deployed behavior is not confirmed.]
 
 📖 Status: **Question answered**
 ```
 
 **Add labels:** `question`, `answered`
+
+If the answer cannot be verified, ask for the page URL, app version, or other specific detail needed; add `question` and `needs-more-info` (not `answered`) and end with `⚠️ Status: **Waiting for info from user**`.
 
 ---
 
@@ -166,7 +170,8 @@ Thanks for the suggestion for Grubify!
 | Bug, ready to investigate | `bug` + sub-category + severity |
 | Performance issue | `performance` + sub-category |
 | Feature request | `enhancement`, `feature-request` |
-| Question | `question`, `answered` |
+| Question answered from verified evidence | `question`, `answered` |
+| Question awaiting details | `question`, `needs-more-info` |
 
 **Severity labels:**
 - `critical` — App completely down, all users affected
