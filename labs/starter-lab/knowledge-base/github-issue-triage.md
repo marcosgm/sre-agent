@@ -6,39 +6,34 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all open issues from the target Grubify repository, including labeled and assigned issues. Only consider titles containing **[Customer Issue]**; skip all other issues. Exclude pull requests returned by the GitHub issues API.
 
 ---
 
 ## Step 2: Handle Each Issue Based on Current State
 
-For each open issue, check its current state:
+For each customer issue, read its title, description, labels, and all comments before acting:
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
+### Case A: Already has a Grubify SRE Agent Bot comment
+→ **Skip it**, even if labels have changed or the issue was updated. Do not add another comment or restore labels without an explicit request.
 
 ### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
+→ Classify it using Step 3. Preserve existing labels; add only missing labels appropriate to the classification, severity, and required bug information. Do not assume the labels prove an investigation is underway.
 
-**Post an acknowledgment comment:**
+**Post a triage comment:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-This issue has been reviewed. Labels are already applied and the team is looking into it.
+Classification: [Bug / Performance / Feature Request / Question]
+Sub-category (bugs only): [api-bug / frontend-bug / infrastructure / memory-leak]
+Analysis: [brief summary grounded in the issue body]
+Next steps: [investigation action or specific missing details requested from the reporter]
 
-Issue summary: [brief summary from issue body]
-Current labels: [list existing labels]
-
-🔍 Status: **Under investigation by the team**
+[appropriate status line from the Comment Template below]
 ```
 
-→ Do NOT change existing labels — they were set by the creating agent.
-
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
-→ **Triage it** — continue to Step 3.
+### Case C: No labels and no bot comment
+→ Classify it using Step 3, add appropriate labels, and post a triage comment following Steps 4–7.
 
 ---
 
@@ -184,6 +179,8 @@ Thanks for the suggestion for Grubify!
 ## Comment Template
 
 Always start with: `🤖 **Grubify SRE Agent Bot**`
+
+Include the classification (and sub-category for bugs), a brief issue-specific analysis, and the next investigation step or a specific question for the reporter. Never claim the issue is under investigation unless verified.
 
 Always end with a status line:
 - `⚠️ Status: **Waiting for info from user**`
