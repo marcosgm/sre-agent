@@ -188,6 +188,12 @@ Verify the answer against the current `marcosgm/grubify` source or deployed conf
 
 ---
 
+## Verification and Retry Safety
+
+For a newly classified issue, apply the intended labels and re-read the issue to verify them **before** posting a bot comment. If labeling fails, stop and report the issue without commenting, so the next run can retry safely. Re-check all issue comments immediately before posting to avoid a duplicate during concurrent runs. After posting, re-read both comments and labels to confirm exactly one bot triage comment and the intended labels. Report customer issues found, already triaged, updated, and blocked; do not change non-customer issues.
+
+---
+
 ## Comment Template
 
 Always start with: `🤖 **Grubify SRE Agent Bot**`
