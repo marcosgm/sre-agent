@@ -6,7 +6,7 @@ Triage incoming customer issues for the Grubify food ordering application. Focus
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch all pages of open issues from `marcosgm/grubify` (exclude pull requests). Inspect every issue whose title contains **[Customer Issue]**, regardless of assignment or labels; skip all other issues. Read **every page** of each candidate's comments before changing anything. If any comment contains `Grubify SRE Agent Bot`, skip the issue entirely, even if its labels later changed. Check comments once more immediately before posting to avoid duplicate triage during concurrent runs.
 
 ---
 
@@ -14,31 +14,29 @@ Fetch all open issues from the repo. Focus on issues that have **[Customer Issue
 
 For each open issue, check its current state:
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
+### Case A: Has a bot comment (regardless of labels or later updates)
+→ **Skip it** — never duplicate a Grubify SRE Agent Bot comment or change its labels in this run.
 
 ### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
+Only acknowledge existing classification when **all** relevant category, sub-category, severity, and status labels agree with the report and verified state (for example, do not preserve `answered` for a question whose answer has not been verified). Preserve those labels, but do not assume who added them. If any label is missing, contradictory, or unverified, continue to Step 3. Preserve unrelated labels; add missing triage labels and remove only category, sub-category, status, or severity labels that clearly contradict the supported classification. Record the prior labels so they can be restored if mistaken. If the evidence cannot resolve the conflict, leave the issue unchanged and flag it for manual review instead of posting an inconsistent bot comment.
 
-**Post an acknowledgment comment:**
+**For an already categorized issue, post an acknowledgment comment:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-This issue has been reviewed. Labels are already applied and the team is looking into it.
+This issue has been reviewed. Existing classification: [Bug / Performance / Feature Request / Question; bug sub-category if applicable].
 
-Issue summary: [brief summary from issue body]
+Issue summary: [brief assessment from issue body]
 Current labels: [list existing labels]
+Next step: [action or focused question for reporter]
 
-🔍 Status: **Under investigation by the team**
+🔍 Status: **Acknowledged for follow-up**
 ```
 
-→ Do NOT change existing labels — they were set by the creating agent.
+→ Do NOT change existing labels when they already classify the issue correctly.
 
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
-→ **Triage it** — continue to Step 3.
+### Case C: No bot comment and no classification labels
+→ **Triage it** — continue to Step 3, even if unrelated labels are present.
 
 ---
 
@@ -79,13 +77,16 @@ Read the title and description. Pick ONE category:
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for reporting this issue with Grubify. To investigate, we need:
-- [list what's missing]
+Classification: **Bug** (sub-category: [api-bug / frontend-bug / infrastructure / memory-leak]).
+
+[Brief analysis of the reported behavior.]
+To investigate, please provide:
+- [List only the missing behavior, reproduction steps, or affected endpoint/page.]
 
 ⚠️ Status: **Waiting for info from user**
 ```
 
-**Add labels:** `needs-more-info` + sub-category label
+**Add labels:** `bug` + sub-category label + `needs-more-info`; add severity only when reported impact supports it.
 
 ### If info is complete:
 
@@ -93,16 +94,17 @@ Thanks for reporting this issue with Grubify. To investigate, we need:
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for the details. This bug report is ready for investigation.
+Classification: **Bug** (sub-category: [api-bug / frontend-bug / infrastructure / memory-leak]).
 
-Issue summary: [brief summary]
+Issue summary: [brief analysis]
 Affected component: [API / Frontend / Infrastructure]
-Severity: [Critical / High / Medium / Low]
+Severity: [include only when supported by reported impact]
+Next steps: [specific diagnostic or reproduction step]
 
 ✅ Status: **Ready for investigation**
 ```
 
-**Add labels:** `bug` + sub-category label + severity label
+**Add labels:** `bug` + sub-category label; add a severity label only when the report supports it. Do not infer a broad outage from one user's report.
 
 **Sub-category labels:**
 - `api-bug`
@@ -118,15 +120,15 @@ Severity: [Critical / High / Medium / Low]
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Performance issue identified.
+Classification: **Performance** (severity: [supported severity or unconfirmed]).
 
-Affected area: [API response time / Memory usage / CPU / Scaling]
-Recommended investigation: [Check metrics / Review logs / Load test]
+Brief analysis: [reported latency, CPU, memory, or scaling symptom and affected area; distinguish reported observations from verified metrics].
+Next steps: [compare request timings with metrics and logs; ask for an approximate time, scope, or reproduction details if missing].
 
 🔧 Status: **Performance investigation needed**
 ```
 
-**Add labels:** `performance` + relevant sub-category
+**Add labels:** `performance` + relevant sub-category when clear; add severity only when reported impact supports it.
 
 ---
 
@@ -136,10 +138,10 @@ Recommended investigation: [Check metrics / Review logs / Load test]
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for the suggestion for Grubify!
+Classification: **Feature Request**.
 
-[If feature exists: explain how to use it]
-[If new: "This is a great idea. We'll consider it for future development."]
+Brief analysis: [summarize the proposed capability; check current source before claiming it exists].
+Next steps: [if available, explain how to use it; otherwise say the team can evaluate the suggestion and ask for any missing use case].
 
 💡 Status: **Feature request**
 ```
@@ -150,16 +152,23 @@ Thanks for the suggestion for Grubify!
 
 ## Step 7: Handle Questions
 
-**Post comment:**
+Verify the answer against the current `marcosgm/grubify` source or deployed configuration before relying on the Grubify architecture knowledge base document, which may describe an older lab variant. If an answer cannot be verified, ask a focused follow-up and do not mark the question answered.
+
+**Post comment when verified:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-[Answer the question based on the grubify-architecture knowledge base document]
+Classification: **Question**.
+
+Brief analysis: [summarize the question and give the verified answer].
+Next steps: [how to use or check the behavior; ask for a specific detail if needed].
 
 📖 Status: **Question answered**
 ```
 
-**Add labels:** `question`, `answered`
+**If unverified:** Include classification, brief analysis, and a focused follow-up question instead; end with `⚠️ Status: **Waiting for info from user**`.
+
+**Add labels:** `question` in either case; add `answered` only when verified.
 
 ---
 
@@ -167,11 +176,12 @@ Thanks for the suggestion for Grubify!
 
 | Situation | Labels to Add |
 |-----------|---------------|
-| Bug, need more info | `needs-more-info` + sub-category |
-| Bug, ready to investigate | `bug` + sub-category + severity |
-| Performance issue | `performance` + sub-category |
+| Bug, need more info | `bug` + sub-category + `needs-more-info` (+ supported severity) |
+| Bug, ready to investigate | `bug` + sub-category (+ supported severity) |
+| Performance issue | `performance` + relevant sub-category (+ supported severity) |
 | Feature request | `enhancement`, `feature-request` |
-| Question | `question`, `answered` |
+| Question answered | `question`, `answered` |
+| Question awaiting clarification | `question` |
 
 **Severity labels:**
 - `critical` — App completely down, all users affected
@@ -181,13 +191,22 @@ Thanks for the suggestion for Grubify!
 
 ---
 
+## Verification and Retry Safety
+
+For a newly classified issue, apply the intended labels and re-read the issue to verify them **before** posting a bot comment. If labeling fails, stop and report the issue without commenting, so the next run can retry safely. Re-check all issue comments immediately before posting to avoid a duplicate during concurrent runs. After posting, re-read both comments and labels to confirm exactly one bot triage comment and the intended labels. If a label change was mistaken, restore only the triage labels changed in this run. If a comment is wrong and cannot be removed with available permissions, record its ID for manual correction; do not post a duplicate bot comment. Report customer issues found, already triaged, updated, and blocked; do not change non-customer issues.
+
+---
+
 ## Comment Template
 
 Always start with: `🤖 **Grubify SRE Agent Bot**`
 
+Include the classification (and a bug sub-category when applicable), a brief analysis specific to the report, and concrete next steps or focused questions. Do not claim an investigation or a fix has occurred unless verified.
+
 Always end with a status line:
 - `⚠️ Status: **Waiting for info from user**`
 - `✅ Status: **Ready for investigation**`
+- `🔍 Status: **Acknowledged for follow-up**`
 - `🔧 Status: **Performance investigation needed**`
 - `💡 Status: **Feature request**`
 - `📖 Status: **Question answered**`
