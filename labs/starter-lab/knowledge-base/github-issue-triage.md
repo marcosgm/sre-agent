@@ -18,7 +18,7 @@ For each open issue, check its current state:
 → **Skip it** — never duplicate a Grubify SRE Agent Bot comment or change its labels in this run.
 
 ### Case B: Has labels but NO bot comment
-If existing labels already classify the issue, preserve them and acknowledge that classification. Do not assume who added the labels. If they do not classify the issue or conflict with the report, continue to Step 3 and reconcile them carefully.
+Only acknowledge existing classification when **all** relevant category, sub-category, severity, and status labels agree with the report and verified state (for example, do not preserve `answered` for a question whose answer has not been verified). Preserve those labels, but do not assume who added them. If any label is missing, contradictory, or unverified, continue to Step 3. Preserve unrelated labels; add missing triage labels and remove only category, sub-category, status, or severity labels that clearly contradict the supported classification. Record the prior labels so they can be restored if mistaken. If the evidence cannot resolve the conflict, leave the issue unchanged and flag it for manual review instead of posting an inconsistent bot comment.
 
 **For an already categorized issue, post an acknowledgment comment:**
 ```
@@ -120,15 +120,15 @@ Next steps: [specific diagnostic or reproduction step]
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Performance issue identified.
+Classification: **Performance** (severity: [supported severity or unconfirmed]).
 
-Affected area: [API response time / Memory usage / CPU / Scaling]
-Recommended investigation: [Check metrics / Review logs / Load test]
+Brief analysis: [reported latency, CPU, memory, or scaling symptom and affected area; distinguish reported observations from verified metrics].
+Next steps: [compare request timings with metrics and logs; ask for an approximate time, scope, or reproduction details if missing].
 
 🔧 Status: **Performance investigation needed**
 ```
 
-**Add labels:** `performance` + relevant sub-category
+**Add labels:** `performance` + relevant sub-category when clear; add severity only when reported impact supports it.
 
 ---
 
@@ -138,10 +138,10 @@ Recommended investigation: [Check metrics / Review logs / Load test]
 ```
 🤖 **Grubify SRE Agent Bot**
 
-Thanks for the suggestion for Grubify!
+Classification: **Feature Request**.
 
-[If feature exists: explain how to use it]
-[If new: "This is a great idea. We'll consider it for future development."]
+Brief analysis: [summarize the proposed capability; check current source before claiming it exists].
+Next steps: [if available, explain how to use it; otherwise say the team can evaluate the suggestion and ask for any missing use case].
 
 💡 Status: **Feature request**
 ```
@@ -158,12 +158,15 @@ Verify the answer against the current `marcosgm/grubify` source or deployed conf
 ```
 🤖 **Grubify SRE Agent Bot**
 
-[Verified answer and any helpful next step]
+Classification: **Question**.
+
+Brief analysis: [summarize the question and give the verified answer].
+Next steps: [how to use or check the behavior; ask for a specific detail if needed].
 
 📖 Status: **Question answered**
 ```
 
-**If unverified:** Post the focused follow-up instead, ending with `⚠️ Status: **Waiting for info from user**`.
+**If unverified:** Include classification, brief analysis, and a focused follow-up question instead; end with `⚠️ Status: **Waiting for info from user**`.
 
 **Add labels:** `question` in either case; add `answered` only when verified.
 
@@ -190,7 +193,7 @@ Verify the answer against the current `marcosgm/grubify` source or deployed conf
 
 ## Verification and Retry Safety
 
-For a newly classified issue, apply the intended labels and re-read the issue to verify them **before** posting a bot comment. If labeling fails, stop and report the issue without commenting, so the next run can retry safely. Re-check all issue comments immediately before posting to avoid a duplicate during concurrent runs. After posting, re-read both comments and labels to confirm exactly one bot triage comment and the intended labels. Report customer issues found, already triaged, updated, and blocked; do not change non-customer issues.
+For a newly classified issue, apply the intended labels and re-read the issue to verify them **before** posting a bot comment. If labeling fails, stop and report the issue without commenting, so the next run can retry safely. Re-check all issue comments immediately before posting to avoid a duplicate during concurrent runs. After posting, re-read both comments and labels to confirm exactly one bot triage comment and the intended labels. If a label change was mistaken, restore only the triage labels changed in this run. If a comment is wrong and cannot be removed with available permissions, record its ID for manual correction; do not post a duplicate bot comment. Report customer issues found, already triaged, updated, and blocked; do not change non-customer issues.
 
 ---
 
