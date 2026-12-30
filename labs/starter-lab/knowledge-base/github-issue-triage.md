@@ -128,7 +128,7 @@ Next steps: [compare request timings with metrics and logs; ask for an approxima
 🔧 Status: **Performance investigation needed**
 ```
 
-**Add labels:** `performance` + relevant sub-category when clear; add severity only when reported impact supports it.
+**Add labels:** `performance`; add severity only when reported impact supports it. The four sub-category labels in Step 4 describe bugs: do not apply one to generic slowness without evidence of that specific bug.
 
 ---
 
@@ -152,7 +152,7 @@ Next steps: [if available, explain how to use it; otherwise say the team can eva
 
 ## Step 7: Handle Questions
 
-Verify the answer against the current `marcosgm/grubify` source or deployed configuration before relying on the Grubify architecture knowledge base document, which may describe an older lab variant. If an answer cannot be verified, ask a focused follow-up and do not mark the question answered.
+Verify the answer against the current `marcosgm/grubify` source or deployed configuration before relying on the Grubify architecture knowledge base document: the lab document describes a Node.js variant while the attached Grubify repository has a React frontend and .NET API. If an answer cannot be verified, ask a focused follow-up and do not mark the question answered.
 
 **Post comment when verified:**
 ```
@@ -166,7 +166,17 @@ Next steps: [how to use or check the behavior; ask for a specific detail if need
 📖 Status: **Question answered**
 ```
 
-**If unverified:** Include classification, brief analysis, and a focused follow-up question instead; end with `⚠️ Status: **Waiting for info from user**`.
+**If unverified, post this instead:**
+```
+🤖 **Grubify SRE Agent Bot**
+
+Classification: **Question**.
+
+Brief analysis: [explain which behavior or detail cannot yet be verified].
+Next step: [ask one focused question for the reporter].
+
+⚠️ Status: **Waiting for info from user**
+```
 
 **Add labels:** `question` in either case; add `answered` only when verified.
 
