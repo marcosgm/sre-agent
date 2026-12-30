@@ -166,10 +166,10 @@ bash scripts/create-sample-issues.sh <your-user>/grubify
 ```
 
 1. Go to **Builder → Scheduled tasks** → **triage-grubify-issues** → **Run task now**
-2. Check `github.com/<your-user>/grubify/issues` — each `[Customer Issue]` gets:
+2. Check `github.com/<your-user>/grubify/issues` — each previously untriaged `[Customer Issue]` gets:
    - Classification: Bug, Performance, Feature Request, Question
-   - Labels: `bug`, `api-bug`, `severity-high`, etc.
-   - Triage comment from the agent
+   - Labels: `bug`, `api-bug`, `high`, etc., only when the report supports them
+   - One triage comment from the agent; issues with an existing bot comment are skipped
 
 ## Bonus Scenarios
 
