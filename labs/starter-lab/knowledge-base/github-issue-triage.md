@@ -1,43 +1,40 @@
 # Grubify App Issue Triage Runbook
 
-Triage incoming customer issues for the Grubify food ordering application. Focus on issues with **[Customer Issue]** in the title — these are user-reported problems. Classify them, add labels, and post a triage comment.
+Triage incoming customer issues for the Grubify food ordering application. Focus on open issues with **[Customer Issue]** anywhere in the title. Classify untriaged issues, add appropriate labels, and post one triage comment per issue.
 
 ---
 
 ## Step 1: Get Open Issues
 
-Fetch all open issues from the repo. Focus on issues that have **[Customer Issue]** in the title and are unassigned/unlabeled. Skip issues that don't have the [Customer Issue] prefix (those are internal agent-created reports).
+Fetch **all pages** of open issues from the configured Grubify repository. Exclude pull requests returned by GitHub's issues API. Only consider titles containing the exact text **[Customer Issue]**; skip every other issue. Do not filter by assignee or labels: a labeled issue might still lack a bot comment.
 
 ---
 
 ## Step 2: Handle Each Issue Based on Current State
 
-For each open issue, check its current state:
+Read the full issue title and body, its current labels, and **all pages** of comments. Immediately before any write, recheck comments for a body starting with `🤖 **Grubify SRE Agent Bot**` so concurrent runs do not post a second comment.
 
-### Case A: Already triaged (bot comment + labels exist, no updates since)
-→ **Skip it** — already handled.
+### Case A: Has a bot comment (regardless of labels or later edits)
+→ **Skip it**. The active triager instructions prohibit duplicate bot comments; do not silently re-triage or repair labels in this scheduled workflow. Escalate label drift separately if needed.
 
 ### Case B: Has labels but NO bot comment
-This happens when another subagent (incident-handler or code-analyzer) created the issue with labels already applied. The issue is valid and already categorized.
+An issue may have been labeled by another agent or a human. Read the body and classify it using Step 3; preserve its existing labels. If the labels conflict with the issue, report the mismatch separately rather than silently replacing another actor's labels.
 
 **Post an acknowledgment comment:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-This issue has been reviewed. Labels are already applied and the team is looking into it.
-
-Issue summary: [brief summary from issue body]
+Classification: [Bug / Performance / Feature Request / Question; bug sub-category if applicable].
+Issue summary: [brief, evidence-based summary from the issue body]
 Current labels: [list existing labels]
+Next steps: [specific investigation step or question for the reporter]
 
-🔍 Status: **Under investigation by the team**
+🔍 Status: **Categorized; awaiting investigation**
 ```
 
-→ Do NOT change existing labels — they were set by the creating agent.
+→ Do NOT change existing labels in this case; their ownership is not established.
 
-### Case C: Has a bot comment but labels were removed or changed
-→ **Re-triage** — classify again following Step 3 below.
-
-### Case D: No labels, no bot comment (new untriaged issue)
+### Case C: No labels, no bot comment (new untriaged issue)
 → **Triage it** — continue to Step 3.
 
 ---
@@ -85,7 +82,7 @@ Thanks for reporting this issue with Grubify. To investigate, we need:
 ⚠️ Status: **Waiting for info from user**
 ```
 
-**Add labels:** `needs-more-info` + sub-category label
+**Add labels:** `bug` + sub-category label + `needs-more-info`; add a severity label only if the reported impact supports it. Name the missing behavior/error, reproduction steps, or endpoint/page explicitly instead of asking for already provided details.
 
 ### If info is complete:
 
@@ -126,7 +123,7 @@ Recommended investigation: [Check metrics / Review logs / Load test]
 🔧 Status: **Performance investigation needed**
 ```
 
-**Add labels:** `performance` + relevant sub-category
+**Add labels:** `performance` + relevant sub-category if the affected component is clear; add a severity label only when the reported impact supports it. Do not call latency a bug or claim a root cause without evidence.
 
 ---
 
@@ -150,16 +147,20 @@ Thanks for the suggestion for Grubify!
 
 ## Step 7: Handle Questions
 
-**Post comment:**
+Before answering, verify the claim against the **current Grubify repository**. The lab architecture knowledge document describes a different Node.js example and must not be treated as proof about this repository's React and .NET application. If the current source cannot answer, ask a specific follow-up rather than claiming the question is answered.
+
+**Post comment when the answer is verified:**
 ```
 🤖 **Grubify SRE Agent Bot**
 
-[Answer the question based on the grubify-architecture knowledge base document]
+Classification: **Question**.
+[Answer supported by the current repository, with any deployment uncertainty noted]
+Next steps: [how the reporter can verify the behavior or a specific follow-up]
 
 📖 Status: **Question answered**
 ```
 
-**Add labels:** `question`, `answered`
+**Add labels:** `question`, `answered` only when answered; otherwise use `question` and end the comment with `⚠️ Status: **Waiting for info from user**`.
 
 ---
 
@@ -167,11 +168,12 @@ Thanks for the suggestion for Grubify!
 
 | Situation | Labels to Add |
 |-----------|---------------|
-| Bug, need more info | `needs-more-info` + sub-category |
-| Bug, ready to investigate | `bug` + sub-category + severity |
-| Performance issue | `performance` + sub-category |
+| Bug, need more info | `bug` + sub-category + `needs-more-info`; severity only if supported |
+| Bug, ready to investigate | `bug` + sub-category + supported severity |
+| Performance issue | `performance` + relevant sub-category if known; severity if supported |
 | Feature request | `enhancement`, `feature-request` |
-| Question | `question`, `answered` |
+| Question answered | `question`, `answered` |
+| Question awaiting clarification | `question` |
 
 **Severity labels:**
 - `critical` — App completely down, all users affected
@@ -191,3 +193,27 @@ Always end with a status line:
 - `🔧 Status: **Performance investigation needed**`
 - `💡 Status: **Feature request**`
 - `📖 Status: **Question answered**`
+- `🔍 Status: **Categorized; awaiting investigation**`
+
+Each comment must explicitly state its classification (and sub-category for bugs), a brief analysis, and specific next steps or questions. Never claim that the team is investigating unless independently verified.
+
+---
+
+## Step 8: Apply and Verify
+
+1. List all open issues (not just the first page), and fetch all comment pages for each eligible issue. The GitHub issues API also returns pull requests; exclude them. Check the repository's available labels before adding any. When nothing qualifies, make **no writes** and report the count skipped.
+2. For a new unlabeled issue, apply only the supported classification/sub-category/severity labels, then create one comment using the template above. Use a JSON request file for the comment body rather than interpolating customer text into a command. Recheck comments directly before posting to reduce duplicate replies from concurrent scheduled runs.
+3. Read the issue again and verify its exact labels and the new bot comment, including the ending status line. If a comment post fails after labels succeed, leave the issue as labeled-without-comment so the next run can finish the acknowledgment; report the partial result. If a label is wrong, correct that exact label after verifying current state; correct an incorrect comment with a clarifying reply rather than deleting discussion history.
+
+For GitHub CLI access, replace `OWNER` and `ISSUE_NUMBER` with the configured repository and exact issue number. Use the connector's equivalent operations when GitHub CLI is unavailable:
+
+```bash
+gh api --paginate 'repos/OWNER/grubify/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null) | [.number, .title] | @tsv'
+gh api --paginate 'repos/OWNER/grubify/labels?per_page=100' --jq '.[].name'
+gh api --paginate 'repos/OWNER/grubify/issues/ISSUE_NUMBER/comments?per_page=100' --jq '.[].body'
+gh api -X POST repos/OWNER/grubify/issues/ISSUE_NUMBER/labels --input labels.json
+gh api -X POST repos/OWNER/grubify/issues/ISSUE_NUMBER/comments --input comment.json
+gh api repos/OWNER/grubify/issues/ISSUE_NUMBER
+```
+
+Prepare `labels.json` as `{"labels":["bug","api-bug","medium"]}` with only verified existing labels; prepare `comment.json` as `{"body":"🤖 **Grubify SRE Agent Bot**\n\nClassification: ...\n\n✅ Status: **Ready for investigation**"}`. These are examples, not a reason to add labels or post a comment to an already-triaged issue.
